@@ -28,4 +28,14 @@
     <string name="err_unreachable">Can\'t connect to the printer. Is it on and on the same network?</string>
     <string name="err_unknown_host">Printer address not found</string>
     <string name="err_memory">Not enough memory to render this page</string>
+    <string name="err_interrupted">Printing was interrupted: Android stopped the app during the job. Try again; if it keeps happening, share the diagnostic log.</string>
+    <string name="problems_title">Problems?</string>
+    <string name="problems_help">The app keeps a small diagnostic log (at most 512 KB) of discovery and print jobs. Share it with the developer if printing fails. It contains printer addresses and document titles, but no document content.</string>
+    <string name="share_log">Share diagnostic log</string>
+    <string name="share_log_subject">HBPL1 Print diagnostic log</string>
+    <string name="paper_title">Default paper size</string>
+    <string name="paper_help">Pre-selected in the print dialog. If a job asks for a size that is not in the tray, the printer stops and waits with a blinking light.</string>
+    <string name="paper_auto">Auto (region)</string>
+    <string name="paper_a4">A4</string>
+    <string name="paper_letter">Letter</string>
 </resources>

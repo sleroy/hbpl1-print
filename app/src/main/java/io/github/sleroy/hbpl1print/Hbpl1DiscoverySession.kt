@@ -13,7 +13,6 @@ import android.print.PrinterCapabilitiesInfo
 import android.print.PrinterId
 import android.print.PrinterInfo
 import android.printservice.PrinterDiscoverySession
-import android.util.Log
 import java.util.ArrayDeque
 import java.util.Locale
 import java.util.concurrent.Executors
@@ -33,14 +32,16 @@ class Hbpl1DiscoverySession(private val service: Hbpl1PrintService) : PrinterDis
     private val byServiceName = HashMap<String, String>()   // NSD name -> localId
 
     override fun onStartPrinterDiscovery(priorityList: List<PrinterId>) {
-        PrinterStore(service).all().forEach { publish(it, PrinterInfo.STATUS_IDLE) }
+        val saved = PrinterStore(service).all()
+        Diag.i("discovery start: ${saved.size} saved printer(s)")
+        saved.forEach { publish(it, PrinterInfo.STATUS_IDLE) }
         if (!discovering) {
             discovering = true
             try {
                 nsd.discoverServices(SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, discovery)
             } catch (e: Exception) {
                 discovering = false
-                Log.w(TAG, "mDNS discovery unavailable", e)
+                Diag.w("mDNS discovery unavailable", e)
             }
         }
     }
@@ -57,7 +58,9 @@ class Hbpl1DiscoverySession(private val service: Hbpl1PrintService) : PrinterDis
     override fun onStartPrinterStateTracking(printerId: PrinterId) {
         val p = service.known[printerId.localId] ?: return
         io.execute {
+            val t0 = System.nanoTime()
             val up = RawPort.isReachable(p.host, p.port)
+            Diag.i("probe ${p.localId}: ${if (up) "reachable" else "UNREACHABLE"} in ${(System.nanoTime() - t0) / 1_000_000} ms")
             main.post {
                 if (!isDestroyed) publish(p, if (up) PrinterInfo.STATUS_IDLE else PrinterInfo.STATUS_UNAVAILABLE)
             }
@@ -82,7 +85,7 @@ class Hbpl1DiscoverySession(private val service: Hbpl1PrintService) : PrinterDis
     }
 
     private fun capabilities(id: PrinterId): PrinterCapabilitiesInfo {
-        val letterFirst = Locale.getDefault().country in setOf("US", "CA", "MX", "PH", "CL", "CO")
+        val letterFirst = PaperDefault.letterFirst(PrinterStore(service).paperDefault, Locale.getDefault().country)
         return PrinterCapabilitiesInfo.Builder(id)
             .addMediaSize(MediaSize.ISO_A4, !letterFirst)
             .addMediaSize(MediaSize.NA_LETTER, letterFirst)
@@ -103,11 +106,16 @@ class Hbpl1DiscoverySession(private val service: Hbpl1PrintService) : PrinterDis
     private val discovery = object : NsdManager.DiscoveryListener {
         override fun onDiscoveryStarted(type: String) = Unit
         override fun onDiscoveryStopped(type: String) = Unit
-        override fun onStartDiscoveryFailed(type: String, code: Int) { discovering = false }
+        override fun onStartDiscoveryFailed(type: String, code: Int) {
+            discovering = false
+            Diag.w("mDNS discovery failed to start: code $code")
+        }
         override fun onStopDiscoveryFailed(type: String, code: Int) = Unit
 
         override fun onServiceFound(info: NsdServiceInfo) {
-            if (!Models.isHbpl1(info.serviceName)) return
+            val match = Models.isHbpl1(info.serviceName)
+            Diag.i("mDNS found '${info.serviceName}' (${if (match) "HBPL v1" else "ignored"})")
+            if (!match) return
             main.post { resolveQueue += info; resolveNext() }
         }
 
@@ -130,13 +138,18 @@ class Hbpl1DiscoverySession(private val service: Hbpl1PrintService) : PrinterDis
         resolving = true
         nsd.resolveService(next, object : NsdManager.ResolveListener {
             override fun onResolveFailed(info: NsdServiceInfo, code: Int) {
+                Diag.w("mDNS resolve failed for '${info.serviceName}': code $code")
                 main.post { resolving = false; resolveNext() }
             }
 
             override fun onServiceResolved(info: NsdServiceInfo) {
                 main.post {
                     resolving = false
-                    val host = info.host?.hostAddress
+                    val all = if (android.os.Build.VERSION.SDK_INT >= 34)
+                        info.hostAddresses.map { it.hostAddress } else listOfNotNull(info.host?.hostAddress)
+                    // Prefer IPv4: printers often don't serve port 9100 on IPv6.
+                    val host = info.hostAddresses4First().firstOrNull()?.hostAddress
+                    Diag.i("mDNS resolved '${info.serviceName}': addresses=$all port=${info.port} -> using $host")
                     if (host != null && !isDestroyed) {
                         val p = RawPrinter(info.serviceName, host, info.port.takeIf { it > 0 } ?: RawPort.DEFAULT_PORT)
                         byServiceName[info.serviceName] = p.localId
@@ -149,7 +162,12 @@ class Hbpl1DiscoverySession(private val service: Hbpl1PrintService) : PrinterDis
     }
 
     private companion object {
-        const val TAG = "Hbpl1Discovery"
         const val SERVICE_TYPE = "_pdl-datastream._tcp"
     }
+}
+
+@Suppress("DEPRECATION")
+private fun NsdServiceInfo.hostAddresses4First(): List<java.net.InetAddress> {
+    val all = if (android.os.Build.VERSION.SDK_INT >= 34) hostAddresses else listOfNotNull(host)
+    return all.sortedBy { if (it is java.net.Inet4Address) 0 else 1 }
 }

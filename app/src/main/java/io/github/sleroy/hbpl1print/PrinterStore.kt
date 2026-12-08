@@ -31,6 +31,10 @@ class PrinterStore(context: Context) {
 
     fun remove(localId: String) = edit { set -> set.removeAll { decode(it)?.localId == localId } }
 
+    var paperDefault: String
+        get() = PaperDefault.parse(prefs.getString(PAPER, null))
+        set(v) { prefs.edit().putString(PAPER, PaperDefault.parse(v)).apply() }
+
     private fun edit(change: (MutableSet<String>) -> Unit) {
         val set = prefs.getStringSet(KEY, emptySet()).orEmpty().toMutableSet()
         change(set)
@@ -46,6 +50,7 @@ class PrinterStore(context: Context) {
 
     private companion object {
         const val KEY = "manual"
+        const val PAPER = "paper_default"
         const val SEP = "\t"
     }
 }

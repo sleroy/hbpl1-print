@@ -70,8 +70,8 @@ app ── PDF ──> Android print spooler ──> HBPL1 Print service
   cross-compiled for `arm64-v8a`, `armeabi-v7a` and `x86_64` and shipped as
   an executable (`libfoo2hbpl1.so`). It runs as a separate process, not via
   JNI. That keeps the C code unchanged, keeps its `exit()` calls away from
-  the app, and keeps its page buffer (about 280 MB for colour A4) out of the
-  Java heap limit.
+  the app, and keeps its page buffer out of the
+  Java heap limit (peak RSS about 140 MB for colour A4).
 - **Rendering:** pages are rasterised in bands, so the app's own memory use
   stays small. Landscape pages are rotated onto portrait paper.
 - **Colour:** the app converts RGB to CMYK with full black generation
@@ -83,13 +83,28 @@ app ── PDF ──> Android print spooler ──> HBPL1 Print service
 
 ## Troubleshooting
 
+When something goes wrong, open the app and tap **Share diagnostic log**,
+then send the file, by email for example, or attach it to a
+[GitHub issue](https://github.com/sleroy/hbpl1-print/issues). The log
+records discovery, every stage of each job with timings, the device's
+memory, and why Android last stopped the app. It is capped at 512 KB, and it
+contains printer addresses and document titles but no document content.
+
+- **The job sits "in progress" and the printer's light blinks:** the job
+  probably asks for a paper size that isn't loaded. Phones set to a US or
+  Canadian region default to Letter. Set **Default paper size** to A4 in
+  the app, or pick A4 in the print dialog. A job that makes no progress for
+  90 seconds now fails with a message instead of waiting forever.
 - **Printer not listed:** add it by IP address in the app. Some routers
   block multicast (mDNS) between Wi-Fi clients.
 - **"Can't connect to the printer":** check that the printer is on, and that
   the phone is on the same network and not on mobile data.
-- **Job fails with "Encoder failed…":** please open an issue with the
-  message. It comes straight from the driver.
-- **Older phones with little memory:** a colour A4 page needs about 300 MB
+- **"The printer stopped responding … KB accepted":** if 0 KB were accepted,
+  the printer never read the job. It may be busy with another computer's
+  job or waiting for paper.
+- **"Printing was interrupted":** Android stopped the app during the job,
+  usually because memory was low. Try black & white, and share the log.
+- **Older phones with little memory:** a colour A4 page needs about 150 MB
   for the encoder process. Print in black & white if colour jobs fail.
 
 ## Build
@@ -109,7 +124,7 @@ lint, then writes a signed APK and checksum to `dist/`.
 
 ## Tests
 
-- **`./gradlew testDebugUnitTest`** (JVM, 27 tests):
+- **`./gradlew testDebugUnitTest`** (JVM, 39 tests):
   - Raster conversion, page geometry, page selection, model matching and PJL text sanitising.
   - The full pipeline against a host build of the same `foo2hbpl1.c`: identical output when the raster is fed directly, the printer's paper code for A4, Letter, Legal and A5, and encoder errors, truncated input, cancellation, a lost connection, and the raw port.
 - **`tools/verify-device.sh`** (device or emulator):

@@ -52,6 +52,21 @@ class MainActivity : Activity() {
             (getSystemService(PRINT_SERVICE) as android.print.PrintManager)
                 .print(getString(R.string.test_page_job), TestPageAdapter(this), null)
         }
+        findViewById<Button>(R.id.share_log).setOnClickListener { shareLog() }
+        val paper = findViewById<android.widget.RadioGroup>(R.id.paper)
+        paper.check(when (store.paperDefault) {
+            PaperDefault.A4 -> R.id.paper_a4
+            PaperDefault.LETTER -> R.id.paper_letter
+            else -> R.id.paper_auto
+        })
+        paper.setOnCheckedChangeListener { _, id ->
+            store.paperDefault = when (id) {
+                R.id.paper_a4 -> PaperDefault.A4
+                R.id.paper_letter -> PaperDefault.LETTER
+                else -> PaperDefault.AUTO
+            }
+            Diag.i("default paper set to ${store.paperDefault}")
+        }
         refresh()
     }
 
@@ -82,6 +97,29 @@ class MainActivity : Activity() {
             val ok = RawPort.isReachable(p.host, p.port, 3000)
             runOnUiThread {
                 if (!isDestroyed) toast(getString(if (ok) R.string.reachable else R.string.unreachable, p.localId))
+            }
+        }
+    }
+
+    /** Writes the diagnostic report (one bounded file, overwritten) and shares it. */
+    private fun shareLog() {
+        io.execute {
+            val result = runCatching {
+                val dir = java.io.File(cacheDir, "diag").apply { mkdirs() }
+                val file = java.io.File(dir, "hbpl1-print-diagnostics.txt")
+                file.writeText(Diag.report(this))
+                androidx.core.content.FileProvider.getUriForFile(this, "$packageName.diag", file)
+            }
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                result.onSuccess { uri ->
+                    val send = Intent(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_STREAM, uri)
+                        .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.share_log_subject))
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    startActivity(Intent.createChooser(send, getString(R.string.share_log)))
+                }.onFailure { toast(it.message ?: it.javaClass.simpleName) }
             }
         }
     }

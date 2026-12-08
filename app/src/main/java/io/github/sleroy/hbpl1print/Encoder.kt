@@ -39,10 +39,15 @@ class Hbpl1Encoder(private val executable: File) {
      * [sink]. Throws [EncodeException] if the encoder fails, and destroys
      * the process if feeding or the sink fails.
      */
-    fun encode(options: Options, sink: OutputStream, feed: (OutputStream) -> Unit) {
+    fun encode(
+        options: Options, sink: OutputStream,
+        onProcess: (Process) -> Unit = {},
+        feed: (OutputStream) -> Unit,
+    ) {
         val proc = ProcessBuilder(listOf(executable.path) + options.args())
             .redirectErrorStream(false)
             .start()
+        onProcess(proc)
 
         var copyError: Throwable? = null
         val copier = Thread({
@@ -105,10 +110,15 @@ class Hbpl1Encoder(private val executable: File) {
 object RawPort {
     const val DEFAULT_PORT = 9100
 
-    fun <T> open(host: String, port: Int, timeoutMs: Int = 8000, block: (OutputStream) -> T): T =
+    fun <T> open(
+        host: String, port: Int, timeoutMs: Int = 8000,
+        onConnected: (Socket) -> Unit = {},
+        block: (OutputStream) -> T,
+    ): T =
         Socket().use { s ->
             s.connect(InetSocketAddress(host, port), timeoutMs)
             s.tcpNoDelay = false
+            onConnected(s)
             // The printer may send status bytes back; drain them so it never blocks.
             val drain = Thread({ drainQuietly(s.getInputStream()) }, "hbpl1-drain")
             drain.isDaemon = true

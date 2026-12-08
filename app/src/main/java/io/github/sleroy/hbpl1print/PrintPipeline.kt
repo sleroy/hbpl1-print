@@ -27,9 +27,10 @@ class PrintPipeline(private val encoder: Hbpl1Encoder) {
         sink: OutputStream,
         isCancelled: () -> Boolean = { false },
         tee: OutputStream? = null,
+        onProcess: (Process) -> Unit = {},
     ) {
         val writer = RasterWriter(job.geometry, job.color, isCancelled = isCancelled)
-        encoder.encode(job.options, sink) { encoderIn ->
+        encoder.encode(job.options, sink, onProcess) { encoderIn ->
             val out = if (tee == null) encoderIn else TeeStream(encoderIn, tee)
             repeat(job.copies) {
                 for (p in job.pages) writer.writePage(out, p, renderer)

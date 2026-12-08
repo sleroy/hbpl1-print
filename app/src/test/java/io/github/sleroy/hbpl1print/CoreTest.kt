@@ -122,3 +122,22 @@ class PjlTextTest {
 
 internal fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
 internal fun assertBytes(e: ByteArray, a: ByteArray) = assertArrayEquals(e, a)
+
+class PaperDefaultTest {
+    @Test fun autoFollowsRegion() {
+        assertTrue(PaperDefault.letterFirst(PaperDefault.AUTO, "US"))
+        assertTrue(PaperDefault.letterFirst(PaperDefault.AUTO, "CA"))
+        assertFalse(PaperDefault.letterFirst(PaperDefault.AUTO, "CH"))
+        assertFalse(PaperDefault.letterFirst(PaperDefault.AUTO, ""))
+    }
+
+    @Test fun explicitChoiceWins() {
+        assertFalse(PaperDefault.letterFirst(PaperDefault.A4, "US"))
+        assertTrue(PaperDefault.letterFirst(PaperDefault.LETTER, "CH"))
+    }
+
+    @Test fun unknownStoredValueFallsBackToAuto() {
+        assertEquals(PaperDefault.AUTO, PaperDefault.parse("legal?"))
+        assertEquals(PaperDefault.A4, PaperDefault.parse("a4"))
+    }
+}

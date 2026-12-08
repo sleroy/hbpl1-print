@@ -66,3 +66,24 @@ object PjlText {
         (s ?: "").filter { it in ' '..'~' && it != '"' && it != '\\' }
             .trim().take(max)
 }
+
+/**
+ * Paper size pre-selected in the print dialog. The printer stops and waits
+ * for paper (blinking light, no display) when a job asks for a size that
+ * is not loaded, so users can pin it instead of following the region.
+ */
+object PaperDefault {
+    const val AUTO = "auto"
+    const val A4 = "a4"
+    const val LETTER = "letter"
+
+    private val LETTER_REGIONS = setOf("US", "CA", "MX", "PH", "CL", "CO", "VE", "PR")
+
+    fun parse(stored: String?): String = when (stored) { A4, LETTER -> stored; else -> AUTO }
+
+    fun letterFirst(choice: String, country: String): Boolean = when (choice) {
+        A4 -> false
+        LETTER -> true
+        else -> country.uppercase() in LETTER_REGIONS
+    }
+}

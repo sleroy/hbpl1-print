@@ -11,15 +11,22 @@ import sys
 
 out = sys.argv[1]
 port = int(sys.argv[2]) if len(sys.argv) > 2 else 9100
+stall = "--stall" in sys.argv     # accept connections but never read (wedged printer)
 os.makedirs(out, exist_ok=True)
 srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+srv.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
 srv.bind(("127.0.0.1", port))
 srv.listen(4)
-print(f"listening on 127.0.0.1:{port}", flush=True)
+print(f"listening on 127.0.0.1:{port}{' (stall mode)' if stall else ''}", flush=True)
 n = 0
+held = []
 while True:
     conn, peer = srv.accept()
+    if stall:
+        held.append(conn)
+        print(f"stalling connection from {peer}", flush=True)
+        continue
     with conn:
         data = bytearray()
         while True:
