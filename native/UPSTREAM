@@ -1,0 +1,9 @@
+foo2hbpl1.c is vendored unmodified from:
+
+  repository: https://github.com/sleroy/foo2zjs
+  commit:     49d10d6 (fix out-of-bounds read past the page end; PJL strings)
+  sha256:     see tools/check-vendored.sh
+
+Do not edit it here. Fix bugs upstream (with tests in tests/hbpl1), then
+re-vendor and update the commit above and the hash in
+tools/check-vendored.sh, which CI and the release script run.

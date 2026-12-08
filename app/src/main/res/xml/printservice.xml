@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<print-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:addPrintersActivity="io.github.sleroy.hbpl1print.MainActivity"
+    android:settingsActivity="io.github.sleroy.hbpl1print.MainActivity" />

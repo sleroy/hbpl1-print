@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HBPL1 Print</string>
+    <string name="service_name">HBPL1 Print (Dell 1350cnw, Phaser 6000)</string>
+    <string name="intro">Prints from Android straight to Dell 1350cnw, 1250c, C1660w, C1760nw, Xerox Phaser 6000/6010 and other HBPL v1 printers over Wi-Fi, without a computer.\n\nTurn the service on in Print settings, then use Print in any app. Printers on the same network are found automatically.</string>
+    <string name="open_settings">Open print settings</string>
+    <string name="test_page">Print test page</string>
+    <string name="test_page_job">HBPL1 test page</string>
+    <string name="manual_title">Add a printer by IP address</string>
+    <string name="manual_help">Use this if your printer is not found automatically. The address is on the printer\'s network configuration page.</string>
+    <string name="hint_name">Name (optional)</string>
+    <string name="hint_host">IP address, e.g. 192.168.0.251</string>
+    <string name="hint_port">Port</string>
+    <string name="add">Add</string>
+    <string name="test">Test</string>
+    <string name="remove">Remove</string>
+    <string name="saved_title">Saved printers</string>
+    <string name="none_saved">None. Printers found on the network don\'t need to be added.</string>
+    <string name="added">Printer added</string>
+    <string name="testing">Connecting to %1$s…</string>
+    <string name="reachable">%1$s is reachable</string>
+    <string name="unreachable">Can\'t reach %1$s. Check the address and that the phone is on the same Wi-Fi.</string>
+    <string name="about">Open source (GPL-2.0-or-later). Uses the foo2hbpl1 driver by Dave Coffin. github.com/sleroy/hbpl1-print</string>
+    <string name="status_page">Printing page %1$d of %2$d</string>
+    <string name="err_unknown_printer">Printer no longer available. Reopen the print dialog.</string>
+    <string name="err_no_media">No paper size selected</string>
+    <string name="err_no_document">The app did not provide a document</string>
+    <string name="err_unreachable">Can\'t connect to the printer. Is it on and on the same network?</string>
+    <string name="err_unknown_host">Printer address not found</string>
+    <string name="err_memory">Not enough memory to render this page</string>
+</resources>
